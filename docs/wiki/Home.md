@@ -11,8 +11,8 @@ El punto de partida es un catálogo de tres capas. La página web muestra precio
 | Entorno | Qué se preparó | Evidencia disponible |
 | --- | --- | --- |
 | Desarrollo con Compose | Web, API, worker, MariaDB, Redis, MongoDB y RabbitMQ. El arranque espera a que estén disponibles las dependencias. | La prueba de integración consultó precios, repitió el envío de una reseña y comprobó su lectura. [Registro en Actions](https://github.com/EmirUc/EmirUc-sistemas-distribuidos-migracion-k3s/actions/runs/46367363595) |
-| Laboratorio K3s | Un perfil de un nodo con Services, Ingress, sondas, límites de recursos y volúmenes. | Los manifiestos se ensamblaron con Kustomize. La ejecución del catálogo en K3s queda pendiente. |
-| Arquitectura objetivo | Tres servidores K3s con etcd y servicios replicados, según el plan de la asignatura. | La validación de pérdida de nodo y las mediciones de desempeño quedan para una corrida identificada. |
+| Laboratorio K3s | Un perfil de un nodo con Services, Ingress, sondas, límites de recursos y volúmenes. | Despliegue, reseñas y carga de lectura verificados. [Registro de K3s y desempeño](https://github.com/EmirUc/EmirUc-sistemas-distribuidos-migracion-k3s/actions/runs/46446355197/job/141944712796) |
+| Arquitectura objetivo | Tres servidores K3s con etcd y servicios replicados, según el plan de la asignatura. | Pendientes la pérdida de un servidor y el desempeño multinodo. |
 
 **Cómo reproducir el caso central.** Desde la raíz, ejecutar `node scripts/config.mjs`, iniciar el entorno con `docker compose up -d --build` y ejecutar `node scripts/integration.mjs`. La consulta posterior al envío permite comprobar que el worker terminó la escritura. [Guía de operación](https://github.com/EmirUc/EmirUc-sistemas-distribuidos-migracion-k3s/blob/main/docs/wiki/Operacion.md) · [Prueba de integración](https://github.com/EmirUc/EmirUc-sistemas-distribuidos-migracion-k3s/blob/main/scripts/integration.mjs)
 

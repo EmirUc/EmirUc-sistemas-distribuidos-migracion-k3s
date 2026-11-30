@@ -23,7 +23,7 @@ Esta segunda etapa conserva las operaciones que ve el usuario y cambia cómo se 
 
 La primera corrida de integración devolvió HTTP 502 al consultar el catálogo. Se ajustó el arranque para que la API espere al broker y la web espere a que la API pueda atender peticiones. En la corrida siguiente, GitHub Actions construyó las imágenes, levantó Compose y ejecutó la prueba desde la entrada web. El script consultó los precios, envió dos veces una reseña con la misma clave y encontró una sola reseña con esa clave al leerla por la API. [Prueba reproducible](scripts/integration.mjs) · [Registro de la ejecución exitosa](https://github.com/EmirUc/EmirUc-sistemas-distribuidos-migracion-k3s/actions/runs/46367363595)
 
-Para K3s se verificó el ensamblado de los manifiestos de laboratorio y desarrollo. La ejecución en tres servidores, la respuesta ante la pérdida de un nodo y los resultados de desempeño siguen pendientes. [Estado por fase](docs/migracion.md)
+En un runner de GitHub Actions se desplegó el catálogo en K3s de un nodo y se verificó el flujo de reseñas por Ingress. Con la caché precalentada se completaron 500 consultas de precios, concurrencia 10, cero fallos, 1553,38 solicitudes/s y p95 de 10 ms. [Registro de K3s y desempeño](https://github.com/EmirUc/EmirUc-sistemas-distribuidos-migracion-k3s/actions/runs/46446355197/job/141944712796) Queda pendiente validar tres servidores y la pérdida de un nodo. [Estado por fase](docs/migracion.md)
 
 ## Inicio
 
