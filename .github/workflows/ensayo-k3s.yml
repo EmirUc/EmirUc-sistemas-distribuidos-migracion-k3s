@@ -1,0 +1,54 @@
+name: Ensayo K3s y desempeño del catálogo
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ensayo-k3s.yml']
+permissions:
+  contents: read
+jobs:
+  catalogo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preparar el laboratorio aislado
+        run: |
+          node scripts/config.mjs
+          docker build -t catalogo-api:0.1.0 .
+          docker build -t catalogo-web:0.1.0 web
+          curl -fsSL --retry 3 https://github.com/k3d-io/k3d/releases/download/v5.8.3/k3d-linux-amd64 -o /tmp/k3d
+          chmod +x /tmp/k3d
+          /tmp/k3d cluster create catalogo --servers 1 --agents 0 -p '127.0.0.1:8080:80@loadbalancer' --wait
+          /tmp/k3d image import catalogo-api:0.1.0 catalogo-web:0.1.0 -c catalogo
+      - name: Desplegar servicios y verificar disponibilidad
+        run: |
+          kubectl apply -k deploy/lab
+          kubectl wait --for=condition=Available deployment --all --timeout=5m
+          kubectl get nodes,pods,pvc,ingress
+      - name: Probar reseñas por Ingress
+        env:
+          BASE_URL: http://catalogo.localhost:8080
+        run: |
+          echo '127.0.0.1 catalogo.localhost' | sudo tee -a /etc/hosts
+          node scripts/integration.mjs
+      - name: Medir consultas HTTP de precios con caché precalentada
+        run: |
+          command -v ab || (sudo apt-get update -qq && sudo apt-get install -y apache2-utils)
+          url=http://catalogo.localhost:8080/api/products/cheapest
+          curl -fsS "$url"
+          echo
+          nproc
+          free -m
+          ab -n 500 -c 10 -k "$url" | tee medicion.txt
+          grep -Eq '^Complete requests: +500$' medicion.txt
+          grep -Eq '^Failed requests: +0$' medicion.txt
+          ! grep -Eq '^Non-2xx responses: +[1-9]' medicion.txt
+      - if: failure()
+        name: Diagnóstico del laboratorio
+        run: |
+          kubectl get nodes,pods,pvc,ingress || true
+          kubectl get events --sort-by=.lastTimestamp | tail -40 || true
