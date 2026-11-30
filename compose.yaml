@@ -23,6 +23,11 @@ services:
   broker:
     image: rabbitmq:4.1-alpine
     hostname: broker
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
     environment:
       RABBITMQ_DEFAULT_USER: catalogo
       RABBITMQ_DEFAULT_PASS: ${LAB_KEY}
@@ -32,7 +37,16 @@ services:
     image: catalogo-api:0.1.0
     environment: *client
     restart: on-failure
-    depends_on: [db, mongo, broker, cache]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/readyz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+    depends_on:
+      broker: {condition: service_healthy}
+      db: {condition: service_started}
+      mongo: {condition: service_started}
+      cache: {condition: service_started}
   worker:
     build: .
     image: catalogo-api:0.1.0
@@ -41,11 +55,14 @@ services:
     environment:
       MONGO_URL: mongodb://mongo:27017/catalogo
       AMQP_URL: amqp://catalogo:${LAB_KEY}@broker:5672
-    depends_on: [mongo, broker]
+    depends_on:
+      broker: {condition: service_healthy}
+      mongo: {condition: service_started}
   web:
     build: ./web
     image: catalogo-web:0.1.0
-    depends_on: [api]
+    depends_on:
+      api: {condition: service_healthy}
     ports: ['127.0.0.1:8080:8080']
 volumes:
   sql: {}
