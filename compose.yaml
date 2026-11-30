@@ -1,0 +1,53 @@
+name: catalogo-uc
+x-client: &client
+  SQL_URL: mysql://catalogo:${LAB_KEY:?Genera el archivo .env}@db:3306/catalogo
+  MONGO_URL: mongodb://mongo:27017/catalogo
+  REDIS_URL: redis://cache:6379
+  AMQP_URL: amqp://catalogo:${LAB_KEY}@broker:5672
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: catalogo
+      MARIADB_USER: catalogo
+      MARIADB_PASSWORD: ${LAB_KEY}
+      MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+    volumes:
+      - sql:/var/lib/mysql
+      - ./deploy/base/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+  mongo:
+    image: mongo:7.0
+    volumes: [mongo:/data/db]
+  cache:
+    image: redis:7.4-alpine
+  broker:
+    image: rabbitmq:4.1-alpine
+    hostname: broker
+    environment:
+      RABBITMQ_DEFAULT_USER: catalogo
+      RABBITMQ_DEFAULT_PASS: ${LAB_KEY}
+    volumes: [broker:/var/lib/rabbitmq]
+  api:
+    build: .
+    image: catalogo-api:0.1.0
+    environment: *client
+    restart: on-failure
+    depends_on: [db, mongo, broker, cache]
+  worker:
+    build: .
+    image: catalogo-api:0.1.0
+    command: [node, src/worker.js]
+    restart: on-failure
+    environment:
+      MONGO_URL: mongodb://mongo:27017/catalogo
+      AMQP_URL: amqp://catalogo:${LAB_KEY}@broker:5672
+    depends_on: [mongo, broker]
+  web:
+    build: ./web
+    image: catalogo-web:0.1.0
+    depends_on: [api]
+    ports: ['127.0.0.1:8080:8080']
+volumes:
+  sql: {}
+  mongo: {}
+  broker: {}

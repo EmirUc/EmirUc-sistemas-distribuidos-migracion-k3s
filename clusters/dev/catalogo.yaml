@@ -1,0 +1,26 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: catalogo
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: https://github.com/EmirUc/EmirUc-sistemas-distribuidos-migracion-k3s
+  ref:
+    branch: main
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: catalogo
+  namespace: flux-system
+spec:
+  interval: 5m
+  path: ./deploy/dev
+  targetNamespace: default
+  prune: true
+  wait: true
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: catalogo

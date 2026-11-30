@@ -1,0 +1,5 @@
+{
+  "name": "catalogo-k3s", "version": "0.1.0", "private": true, "type": "module",
+  "scripts": {"test":"node --test", "start":"node src/api.js","worker":"node src/worker.js"},
+  "dependencies": {"amqplib":"0.10.8","mongodb":"6.17.0","mysql2":"3.14.1","redis":"4.7.0"}
+}

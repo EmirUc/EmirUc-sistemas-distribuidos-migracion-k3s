@@ -1,0 +1,36 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Catálogo del laboratorio</title>
+<style>body{font:1.1rem system-ui;max-width:45rem;margin:8vh auto;padding:1rem;color:#193244}h1{font-size:2.5rem}li{padding:.4rem}button,textarea,select{font:inherit;margin:.3rem;padding:.4rem}label{display:block}</style>
+<h1>Catálogo del laboratorio</h1><ul id="products"></ul><form><label>Producto <select required></select></label><label>Tu reseña <textarea required maxlength="1000"></textarea></label><button>Enviar reseña</button></form><button id="refresh">Consultar reseñas</button><p role="status"></p><ul id="reviews"></ul>
+<script>
+const el = s => document.querySelector(s);
+const status = message => el('[role=status]').textContent = message;
+async function request(path, options) {
+  const response = await fetch(path, options);
+  if (!response.ok) throw Error('Servicio no disponible (' + response.status + ')');
+  return response.json();
+}
+function item(parent, text) {
+  const li = document.createElement('li'); li.textContent = text; el(parent).append(li);
+}
+async function load() {
+  for (const p of await request('/api/products/cheapest')) {
+    item('#products', p.name + ' · $' + p.price);
+    el('select').add(new Option(p.name, p.sku));
+  }
+}
+const route = () => '/api/products/' + encodeURIComponent(el('select').value) + '/reviews';
+el('form').onsubmit = async event => {
+  event.preventDefault();
+  try {
+    const result = await request(route(), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text:el('textarea').value})});
+    status('Reseña aceptada: ' + result.id); el('textarea').value = '';
+  } catch (error) { status(error.message); }
+};
+el('#refresh').onclick = async () => {
+  try {
+    const rows = await request(route()); el('#reviews').replaceChildren();
+    rows.forEach(r => item('#reviews', r.text)); status(rows.length + ' reseñas');
+  } catch (error) { status(error.message); }
+};
+load().catch(error => status(error.message));
+</script></html>
