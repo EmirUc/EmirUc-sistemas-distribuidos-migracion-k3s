@@ -1,6 +1,6 @@
 # Catálogo del laboratorio · Sistemas Distribuidos
 
-**Responsable del repositorio:** Emir Eduardo Uc Poot · Universidad del Caribe
+**Autor:** Emir Eduardo Uc Poot / 230300989
 
 El catálogo muestra productos ordenados por precio y permite consultar y enviar reseñas. El proyecto retoma el contrato funcional del parcial 2. Contiene una implementación nueva de la API, la interfaz, el consumidor de eventos y los archivos de despliegue. Conserva Compose para desarrollo y ofrece un perfil K3s de un nodo para ensayar la migración en una computadora personal.
 
